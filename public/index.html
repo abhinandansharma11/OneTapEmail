@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OneTap - Bulk Email Sender</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Quill rich text editor from CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/quill@2.0.0/dist/quill.snow.css" rel="stylesheet">
+  <!-- Font Awesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-content">
+        <div class="logo">
+          <i class="fas fa-envelope"></i>
+          <h1>OneTap</h1>
+        </div>
+        <div class="auth-status" id="authStatus">
+          <span class="status-dot"></span>
+          <span class="status-text">Checking...</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="email-container">
+        <!-- Form Section -->
+        <form id="emailForm" class="email-form">
+          <!-- From Field -->
+          <div class="form-group">
+            <label for="from">From (Gmail)</label>
+            <input 
+              type="email" 
+              id="from" 
+              name="from" 
+              placeholder="your.email@gmail.com" 
+              required
+            >
+          </div>
+
+          <!-- To Field -->
+          <div class="form-group">
+            <label for="recipients">
+              To (HR Emails)
+              <span class="recipient-count" id="recipientCount">0 recipients</span>
+            </label>
+            <textarea 
+              id="recipients" 
+              name="recipients" 
+              placeholder="hr1@company.com, hr2@company.com&#10;hr3@company.com&#10;hr4@company.com" 
+              required
+            ></textarea>
+          </div>
+
+          <!-- CC Field -->
+          <div class="form-group">
+            <label for="cc">CC (Optional)</label>
+            <input 
+              type="email" 
+              id="cc" 
+              name="cc" 
+              placeholder="manager@company.com"
+            >
+          </div>
+
+          <!-- Subject Field -->
+          <div class="form-group">
+            <label for="subject">Subject</label>
+            <input 
+              type="text" 
+              id="subject" 
+              name="subject" 
+              placeholder="Application for HR Coordinator Position" 
+              required
+            >
+          </div>
+
+          <!-- Body Field (Rich Editor) -->
+          <div class="form-group">
+            <label for="body">Message Body</label>
+            <div class="editor-toolbar">
+              <button type="button" class="toolbar-btn" id="boldBtn" title="Bold">
+                <i class="fas fa-bold"></i>
+              </button>
+              <button type="button" class="toolbar-btn" id="italicBtn" title="Italic">
+                <i class="fas fa-italic"></i>
+              </button>
+              <button type="button" class="toolbar-btn" id="underlineBtn" title="Underline">
+                <i class="fas fa-underline"></i>
+              </button>
+              <div class="toolbar-separator"></div>
+              <button type="button" class="toolbar-btn" id="linkBtn" title="Insert Link">
+                <i class="fas fa-link"></i>
+              </button>
+              <button type="button" class="toolbar-btn" id="bulletBtn" title="Bullet List">
+                <i class="fas fa-list-ul"></i>
+              </button>
+            </div>
+            <div 
+              id="editor" 
+              class="editor-content"
+              contenteditable="true"
+              placeholder="Enter your email message here..."
+            ></div>
+          </div>
+
+          <!-- File Upload -->
+          <div class="form-group">
+            <label for="attachments">Attach Document</label>
+            <div class="file-upload">
+              <input 
+                type="file" 
+                id="attachments" 
+                name="attachments" 
+                multiple
+                accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.gif"
+              >
+              <label for="attachments" class="file-upload-label">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <span>Choose files or drag & drop</span>
+                <p class="file-info">(PDF, DOCX, images up to 25MB)</p>
+              </label>
+              <div id="attachmentsList" class="attachments-list"></div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="form-actions">
+            <button type="submit" id="sendBtn" class="btn btn-primary">
+              <i class="fas fa-paper-plane"></i>
+              Send
+            </button>
+            <div class="schedule-container">
+              <button type="button" id="scheduleBtn" class="btn btn-outline">
+                <i class="fas fa-clock"></i>
+                Schedule Send
+              </button>
+              <!-- Schedule Dropdown Menu -->
+              <div id="scheduleMenu" class="schedule-menu hidden">
+                <button type="button" class="schedule-option" data-time="tomorrow-morning">
+                  <i class="fas fa-sun"></i>
+                  Tomorrow morning (8:00 AM)
+                </button>
+                <button type="button" class="schedule-option" data-time="tomorrow-afternoon">
+                  <i class="fas fa-cloud-sun"></i>
+                  Tomorrow afternoon (2:00 PM)
+                </button>
+                <div class="schedule-divider"></div>
+                <div class="custom-datetime">
+                  <label>Custom Date & Time:</label>
+                  <input type="datetime-local" id="customDateTime">
+                  <button type="button" id="customScheduleBtn" class="btn btn-small">
+                    Schedule
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hidden field for scheduled time -->
+          <input type="hidden" id="scheduledTime" name="scheduledTime">
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden">
+    <div class="toast-content">
+      <i class="fas fa-check-circle" id="toastIcon"></i>
+      <span id="toastMessage"></span>
+    </div>
+    <button class="toast-close" onclick="closeToast()">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+
+  <!-- Loading Spinner Overlay -->
+  <div id="loadingOverlay" class="loading-overlay hidden">
+    <div class="spinner">
+      <div class="spinner-ring"></div>
+      <p id="loadingText">Sending emails...</p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/quill@2.0.0/dist/quill.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
